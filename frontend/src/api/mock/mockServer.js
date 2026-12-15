@@ -128,31 +128,6 @@ function route(db, method, pathname, q, body) {
   if (pathname === '/dashboard/stats' && method === 'GET') {
     const today = istDate();
     const from = addDays(today, -6); // 7 calendar days including today, in IST
-    const thirtyFrom = addDays(today, -29);
-    const recentSales = sales().filter((x) => { const d = istDate(x.createdAt); return d >= thirtyFrom && d <= today; });
-    const sold30d = recentSales.reduce((map, sale) => {
-      map[sale.product] = (map[sale.product] || 0) + sale.quantity;
-      return map;
-    }, {});
-    const recommendations = db.products.map((p) => {
-      const amount30d = sold30d[p._id] || 0;
-      const velocity = amount30d / 30;
-      const target = Math.ceil(velocity * 14);
-      const reorderQuantity = Math.max(0, target - p.quantity);
-      return {
-        product: { _id: p._id, name: p.name, sku: p.sku },
-        quantity: p.quantity,
-        threshold: p.lowStockThreshold,
-        sold30d: amount30d,
-        dailyVelocity: Math.round(velocity * 100) / 100,
-        daysRemaining: velocity > 0 ? Math.floor(p.quantity / velocity) : null,
-        reorderQuantity,
-        reason: isLowStock(p) ? 'Below low-stock threshold'
-          : reorderQuantity > 0 ? 'Recent 30-day demand suggests a replenishment'
-          : 'Stock level is sufficient',
-      };
-    }).filter((item) => item.reorderQuantity > 0 || item.quantity < item.threshold)
-      .sort((a, b) => (a.daysRemaining ?? 9999) - (b.daysRemaining ?? 9999));
     return {
       stats: {
         totalProducts: db.products.length,
@@ -161,7 +136,6 @@ function route(db, method, pathname, q, body) {
         totalProfit: sales().reduce((t, x) => t + x.profit, 0),
         lowStock: db.products.filter(isLowStock).length,
         unitsSold7d: sales().filter((x) => { const d = istDate(x.createdAt); return d >= from && d <= today; }).reduce((t, x) => t + x.quantity, 0),
-        recommendations,
       },
     };
   }

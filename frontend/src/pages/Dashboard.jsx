@@ -8,8 +8,6 @@ import StatCard from '../components/ui/StatCard.jsx';
 import StockBadge from '../components/products/StockBadge.jsx';
 import { ErrorBlock, LoadingBlock } from '../components/ui/States.jsx';
 import { formatINR, formatNumber } from '../utils/money.js';
-import InventoryHealth from '../components/dashboard/InventoryHealth.jsx';
-import { USE_MOCK } from '../api/client.js';
 
 const steps = [
   { to: '/products', title: 'Add your products', text: 'Name, SKU, category, price and low-stock level.' },
@@ -59,55 +57,26 @@ export default function Dashboard() {
           </div>
         </section>
       ) : (
-        <>
-          {s.inventoryHealth
-            ? <InventoryHealth analysis={s.inventoryHealth} />
-            : USE_MOCK && (
-              <section className="panel inventory-health">
-                <h3>Inventory Health</h3>
-                <p className="health-subtitle">This analysis requires MongoDB-backed stock and sales history. Turn off browser demo mode to view inventory health.</p>
-              </section>
-            )}
-          <section className="panel">
-            <div className="panel-head">
-              <h3>Running low</h3>
-              <Link to="/products?low=1">View all</Link>
-            </div>
-            {lowList.length === 0 ? (
-              <p className="all-good"><PartyPopper size={18} /> Nothing is running low. Nice.</p>
-            ) : (
-              <ul className="low-list">
-                {lowList.map((p) => (
-                  <li key={p._id}>
-                    <Link to={`/products/${p._id}`}>
-                      <div><strong>{p.name}</strong><span className="sku">{p.sku}</span></div>
-                      <div className="low-meta"><span>{formatNumber(p.quantity)} left · alert below {formatNumber(p.lowStockThreshold)}</span><StockBadge product={p} /></div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-          {s.recommendations?.length > 0 && (
-            <section className="panel recommendations">
-              <div className="panel-head">
-                <h3>Replenishment recommendations</h3>
-                <Link to="/movements">Record stock</Link>
-              </div>
-              <div className="recommendation-list">
-                {s.recommendations.slice(0, 5).map((item) => (
-                  <Link key={item.product._id} to={`/products/${item.product._id}`} className="recommendation">
-                    <div><strong>{item.product.name}</strong><span>{item.reason}</span></div>
-                    <div className="recommendation-meta">
-                      <span>{formatNumber(item.quantity)} left</span>
-                      {item.reorderQuantity > 0 && <b>Order {formatNumber(item.reorderQuantity)}</b>}
-                    </div>
+        <section className="panel">
+          <div className="panel-head">
+            <h3>Running low</h3>
+            <Link to="/products?low=1">View all</Link>
+          </div>
+          {lowList.length === 0 ? (
+            <p className="all-good"><PartyPopper size={18} /> Nothing is running low. Nice.</p>
+          ) : (
+            <ul className="low-list">
+              {lowList.map((p) => (
+                <li key={p._id}>
+                  <Link to={`/products/${p._id}`}>
+                    <div><strong>{p.name}</strong><span className="sku">{p.sku}</span></div>
+                    <div className="low-meta"><span>{formatNumber(p.quantity)} left · alert below {formatNumber(p.lowStockThreshold)}</span><StockBadge product={p} /></div>
                   </Link>
-                ))}
-              </div>
-            </section>
+                </li>
+              ))}
+            </ul>
           )}
-        </>
+        </section>
       )}
     </>
   );

@@ -2,7 +2,6 @@ import Product from '../models/Product.js';
 import Movement from '../models/Movement.js';
 import { AppError } from '../utils/AppError.js';
 import { CATEGORIES, isLowStock, computeSale, istBounds, validateSku } from '../utils/inventory.js';
-import { getInventoryHealth } from '../services/inventoryHealthService.js';
 
 const integer = (value) => Number.isInteger(value);
 const cleanProduct = async (req, body, productId) => {
@@ -43,11 +42,6 @@ export async function listProducts(req, res, next) {
     }
     let products = await Product.find(query).sort({ createdAt: -1 });
     if (req.query.lowStock === 'true') products = products.filter(isLowStock);
-    const health = await getInventoryHealth(req.user._id, products);
-    products = health.products;
-    if (['very-low', 'healthy', 'excess', 'insufficient-data'].includes(req.query.health)) {
-      products = products.filter((product) => product.inventoryHealth.status === req.query.health);
-    }
     res.json({ products });
   } catch (err) { next(err); }
 }
@@ -123,14 +117,42 @@ export async function createMovement(req, res, next) {
     } else if (type === 'sale') {
       if (qty > product.quantity)
         throw new AppError(`Not enough stock. Only ${product.quantity} in stock, you tried to sell ${qty}.`, 400);
-      const sale = computeSale({ quantity: qty, sellingPrice: product.sellingPrice, stockValue: product.stockValue, onHand: product.quantity, category: product.category });
-      const updated = await Product.findOneAndUpdate(
+      const beforeSale = await Product.findOneAndUpdate(
         { _id: product._id, owner: req.user._id, quantity: { $gte: qty } },
-        { $set: { quantity: product.quantity - qty, stockValue: Math.max(0, product.stockValue - sale.costRemoved) } },
-        { new: true }
+        [{
+          $set: {
+            quantity: { $subtract: ['$quantity', qty] },
+            stockValue: {
+              $max: [
+                0,
+                {
+                  $subtract: [
+                    '$stockValue',
+                    {
+                      $floor: {
+                        $add: [
+                          { $divide: [{ $multiply: ['$stockValue', qty] }, '$quantity'] },
+                          0.5,
+                        ],
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        }],
+        { returnDocument: 'before', updatePipeline: true }
       );
-      if (!updated) throw new AppError(`Not enough stock. Only ${product.quantity} in stock, you tried to sell ${qty}.`, 400);
-      product = updated;
+      if (!beforeSale) throw new AppError(`Not enough stock. Only ${product.quantity} in stock, you tried to sell ${qty}.`, 400);
+      const sale = computeSale({
+        quantity: qty,
+        sellingPrice: beforeSale.sellingPrice,
+        stockValue: beforeSale.stockValue,
+        onHand: beforeSale.quantity,
+        category: beforeSale.category,
+      });
+      product = await Product.findById(beforeSale._id);
       [movement] = await Movement.create([{ owner: req.user._id, product: product._id, type, quantity: qty, unitPrice: product.sellingPrice, ...sale, note: note.trim() }]);
     } else {
       if (product.quantity + qty < 0)
@@ -172,56 +194,35 @@ export async function listSales(req, res, next) {
 export async function dashboardStats(req, res, next) {
   try {
     const products = await Product.find({ owner: req.user._id });
-    const inventoryHealth = await getInventoryHealth(req.user._id, products);
     const now = new Date();
-    const sevenAgo = new Date(now);
-    sevenAgo.setUTCHours(0, 0, 0, 0);
-    sevenAgo.setUTCDate(sevenAgo.getUTCDate() - 6);
-    const thirtyAgo = new Date(now);
-    thirtyAgo.setUTCDate(thirtyAgo.getUTCDate() - 29);
-    const sales = await Movement.find({ owner: req.user._id, type: 'sale', createdAt: { $gte: thirtyAgo } }).lean();
-    const allProfit = await Movement.aggregate([
-      { $match: { owner: req.user._id, type: 'sale' } },
-      { $group: { _id: null, profit: { $sum: '$profit' } } },
+    const istToday = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now);
+    const [year, month, day] = istToday.split('-').map(Number);
+    const istSevenDaysAgo = new Date(Date.UTC(year, month - 1, day - 6)).toISOString().slice(0, 10);
+    const { start, end } = istBounds(istSevenDaysAgo, istToday);
+    const [profitTotals, sevenDaySales] = await Promise.all([
+      Movement.aggregate([
+        { $match: { owner: req.user._id, type: 'sale' } },
+        { $group: { _id: null, profit: { $sum: '$profit' } } },
+      ]),
+      Movement.aggregate([
+        { $match: { owner: req.user._id, type: 'sale', createdAt: { $gte: start, $lt: end } } },
+        { $group: { _id: null, quantity: { $sum: '$quantity' } } },
+      ]),
     ]);
-    const unitsSold7d = sales.filter((sale) => sale.createdAt >= sevenAgo).reduce((sum, sale) => sum + sale.quantity, 0);
-
-    const recentByProduct = sales.reduce((map, sale) => {
-      const id = String(sale.product);
-      map[id] = (map[id] || 0) + sale.quantity;
-      return map;
-    }, {});
-    const recommendations = products.map((product) => {
-      const sold30d = recentByProduct[String(product._id)] || 0;
-      const dailyVelocity = sold30d / 30;
-      const daysRemaining = dailyVelocity > 0 ? Math.floor(product.quantity / dailyVelocity) : null;
-      const targetStock = Math.ceil(dailyVelocity * 14);
-      const reorderQuantity = Math.max(0, targetStock - product.quantity);
-      return {
-        product: { _id: product._id, name: product.name, sku: product.sku },
-        quantity: product.quantity,
-        threshold: product.lowStockThreshold,
-        sold30d,
-        dailyVelocity: Math.round(dailyVelocity * 100) / 100,
-        daysRemaining,
-        reorderQuantity,
-        reason: isLowStock(product) ? 'Below low-stock threshold'
-          : reorderQuantity > 0 ? 'Recent 30-day demand suggests a replenishment'
-          : 'Stock level is sufficient',
-      };
-    }).filter((item) => item.reorderQuantity > 0 || item.quantity < item.threshold)
-      .sort((a, b) => (a.daysRemaining ?? 9999) - (b.daysRemaining ?? 9999));
 
     res.json({
       stats: {
         totalProducts: products.length,
         totalUnits: products.reduce((sum, p) => sum + p.quantity, 0),
         stockValue: products.reduce((sum, p) => sum + p.stockValue, 0),
-        totalProfit: allProfit[0]?.profit || 0,
+        totalProfit: profitTotals[0]?.profit || 0,
         lowStock: products.filter(isLowStock).length,
-        unitsSold7d,
-        recommendations,
-        inventoryHealth,
+        unitsSold7d: sevenDaySales[0]?.quantity || 0,
       },
     });
   } catch (err) { next(err); }

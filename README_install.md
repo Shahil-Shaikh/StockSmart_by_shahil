@@ -39,4 +39,4 @@ Set `JWT_SECRET` (and `MONGODB_URI`) in `backend/.env`. Auth needs a database, s
 | POST | /api/auth/login | email, password, remember → 200 `{ token, user }`; 401 on bad credentials |
 | GET | /api/auth/me | Requires `Authorization: Bearer <token>` |
 
-Product, stock movement, sales, dashboard, replenishment, and inventory-health analysis use MongoDB. Backend inventory-health defaults require at least 28 observed days and 3 sales movements for a rate-based classification; excess stock defaults to more than 90 days of coverage. These can be adjusted with `INVENTORY_EXCESS_DAYS`, `INVENTORY_MIN_HISTORY_DAYS`, and `INVENTORY_MIN_SALES_MOVEMENTS`. Set `VITE_USE_MOCK=true` only when you specifically want browser-local demo mode.
+Products, stock movements, sales reports, and dashboard statistics use MongoDB. Set `VITE_USE_MOCK=true` only when you specifically want browser-local demo mode.

@@ -12,14 +12,12 @@ import { EmptyState, ErrorBlock, LoadingBlock } from '../components/ui/States.js
 import ProductsTable from '../components/products/ProductsTable.jsx';
 import ProductFormModal from '../components/products/ProductFormModal.jsx';
 import { CATEGORIES } from '../utils/business.js';
-import { USE_MOCK } from '../api/client.js';
 
 export default function Products() {
   const toast = useToast();
   const [params] = useSearchParams();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
-  const [health, setHealth] = useState(USE_MOCK ? '' : params.get('health') || '');
   const [lowOnly, setLowOnly] = useState(params.get('low') === '1');
   const [form, setForm] = useState(null); // null | {} (new) | product (edit)
   const [toDelete, setToDelete] = useState(null);
@@ -27,10 +25,10 @@ export default function Products() {
   const debounced = useDebounce(search.trim());
 
   const { data: products, loading, error, reload } = useFetch(
-    () => productsApi.list({ search: debounced, category, lowStock: lowOnly, health }),
-    [debounced, category, lowOnly, health]
+    () => productsApi.list({ search: debounced, category, lowStock: lowOnly }),
+    [debounced, category, lowOnly]
   );
-  const filtering = Boolean(debounced || category || lowOnly || health);
+  const filtering = Boolean(debounced || category || lowOnly);
 
   async function confirmDelete() {
     setDeleting(true);
@@ -63,14 +61,6 @@ export default function Products() {
           <option value="">All categories</option>
           {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.value}</option>)}
         </Select>
-        <Select id="f-health" value={health} onChange={(e) => setHealth(e.target.value)} aria-label="Filter by inventory health" disabled={USE_MOCK}>
-          <option value="">All inventory health</option>
-          <option value="very-low">Very low stock</option>
-          <option value="healthy">Healthy stock</option>
-          <option value="excess">Excess stock</option>
-          <option value="insufficient-data">Insufficient sales data</option>
-        </Select>
-        {USE_MOCK && <span className="field-hint">Inventory health filters require MongoDB-backed mode.</span>}
         <label className={`toggle ${lowOnly ? 'on' : ''}`}>
           <input type="checkbox" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} /> Low stock only
         </label>
@@ -80,7 +70,7 @@ export default function Products() {
         : error ? <ErrorBlock message={error} onRetry={reload} />
         : products.length === 0 ? (
           filtering
-            ? <EmptyState icon={SearchX} title="No products match" text="Try a different search or clear the filters." action={<button className="btn" onClick={() => { setSearch(''); setCategory(''); setLowOnly(false); setHealth(''); }}>Clear filters</button>} />
+            ? <EmptyState icon={SearchX} title="No products match" text="Try a different search or clear the filters." action={<button className="btn" onClick={() => { setSearch(''); setCategory(''); setLowOnly(false); }}>Clear filters</button>} />
             : <EmptyState icon={Package} title="No products yet" text="Add your first product to start tracking stock." action={<button className="btn primary" onClick={() => setForm({})}><Plus size={18} /> Add product</button>} />
         ) : (
           <div className={loading ? 'dim' : ''}>

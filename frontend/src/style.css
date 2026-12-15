@@ -200,39 +200,6 @@ select.input { appearance: none; padding-right: 36px; background: #fff url("data
 .profit { color: var(--g700); font-weight: 600; }
 .qty-pos { color: var(--g700); font-weight: 600; } .qty-neg { color: var(--danger); font-weight: 600; }
 
-.recommendations { margin-bottom: 24px; }
-.recommendation-list { display: grid; gap: 8px; }
-.recommendation { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); }
-.recommendation:hover { background: var(--g50); text-decoration: none; border-color: var(--g200); }
-.recommendation > div { display: grid; gap: 3px; }
-.recommendation > div > span { color: var(--muted); font-size: .82rem; }
-.recommendation-meta { text-align: right; }
-.recommendation-meta b { color: var(--g700); }
-.sales-trend { margin-bottom: 24px; }
-.bar-chart { height: 220px; display: flex; align-items: flex-end; gap: 10px; overflow-x: auto; padding: 12px 4px 0; }
-.bar-column { min-width: 52px; flex: 1; height: 100%; display: grid; grid-template-rows: 24px 1fr 28px; justify-items: center; }
-.bar-value { font-size: .78rem; color: var(--muted); }
-.bar-track { width: min(42px, 70%); height: 100%; display: flex; align-items: flex-end; border-radius: 8px 8px 3px 3px; background: var(--g50); }
-.bar-fill { width: 100%; min-height: 8px; border-radius: 8px 8px 3px 3px; background: var(--g500); }
-.bar-label { width: 100%; text-align: center; color: var(--muted); font-size: .72rem; padding-top: 7px; }
-.inventory-health { margin-bottom: 24px; }
-.health-subtitle { max-width: 760px; margin-top: 5px; color: var(--muted); font-size: .82rem; line-height: 1.5; }
-.health-categories { display: grid; grid-template-columns: repeat(5, minmax(130px, 1fr)); gap: 10px; margin: 16px 0; }
-.health-category { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 72px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--muted); text-align: left; }
-.health-category strong { color: var(--ink); font-size: 1.15rem; }
-.health-category:hover, .health-category.selected { border-color: var(--g400); background: var(--g50); color: var(--g700); }
-.health-category.selected strong { color: var(--g700); }
-.health-table-wrap { overflow-x: auto; }
-.health-table { min-width: 1000px; }
-.health-table td { min-width: 105px; }
-.health-table td:last-child { min-width: 250px; }
-.health-explanation { display: block; max-width: 240px; margin-top: 5px; color: var(--muted); font-size: .75rem; line-height: 1.4; }
-.health-not-available { color: var(--muted); font-size: .78rem; }
-.health-empty { padding: 22px 4px; color: var(--muted); }
-.pill.healthy { background: var(--g100); color: var(--g700); }
-.pill.excess { background: #f3ecfa; color: #7a4aa8; }
-.pill.insufficient { background: #eef2f4; color: #53636b; }
-
 .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .72rem; font-weight: 600; white-space: nowrap; vertical-align: middle; }
 .pill.ok { background: var(--g100); color: var(--g700); }
 .pill.low { background: var(--warn-bg); color: var(--warn); }
@@ -288,10 +255,8 @@ select.input { appearance: none; padding-right: 36px; background: #fff url("data
 .pick-cta { display: inline-flex; align-items: center; gap: 6px; color: var(--g700); font-weight: 600; font-size: .88rem; }
 
 @media (max-width: 1100px) { .stats.four { grid-template-columns: repeat(2, 1fr); } .detail-grid { grid-template-columns: 1fr; } }
-@media (max-width: 900px) { .health-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) {
   .table-card { background: none; border: 0; box-shadow: none; overflow: visible; }
-  .health-table { min-width: 0; }
   .rtable thead { display: none; }
   .rtable, .rtable tbody, .rtable tfoot, .rtable tr, .rtable td { display: block; }
   .rtable tr { margin-bottom: 12px; padding: 6px 14px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
