@@ -26,3 +26,15 @@ export function PasswordInput({ id, error, ...props }) {
     </div>
   );
 }
+
+export function Select({ id, error, children, ...props }) {
+  return (
+    <select id={id} className={`input ${error ? 'has-error' : ''}`} aria-invalid={Boolean(error)} {...props}>
+      {children}
+    </select>
+  );
+}
+
+export function Textarea({ id, error, ...props }) {
+  return <textarea id={id} rows={2} className={`input ${error ? 'has-error' : ''}`} aria-invalid={Boolean(error)} {...props} />;
+}

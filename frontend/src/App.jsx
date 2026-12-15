@@ -1,15 +1,14 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { Package, ArrowLeftRight, BarChart3 } from 'lucide-react';
-import { GuestRoute, ProtectedRoute } from './components/RouteGuards.jsx';
-import AppLayout from './components/AppLayout.jsx';
+import { GuestRoute, ProtectedRoute } from './components/layout/RouteGuards.jsx';
+import AppLayout from './components/layout/AppLayout.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import Dashboard from './pages/Dashboard.jsx';
-import { Settings, placeholder } from './pages/Placeholder.jsx';
-
-const Products = placeholder(Package, 'Products', 'Add, edit and search your products, filter by category and see what is running low.');
-const Movements = placeholder(ArrowLeftRight, 'Stock Movements', 'Record stock in, sales and adjustments, and see each product’s history.');
-const Sales = placeholder(BarChart3, 'Sales Reports', 'Date-wise sales with taxable value, GST and profit.');
+import Products from './pages/Products.jsx';
+import ProductDetail from './pages/ProductDetail.jsx';
+import Movements from './pages/Movements.jsx';
+import Sales from './pages/Sales.jsx';
+import Settings from './pages/Settings.jsx';
 
 export default function App() {
   return (
@@ -22,6 +21,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/products" element={<Products />} />
+          <Route path="/products/:id" element={<ProductDetail />} />
           <Route path="/movements" element={<Movements />} />
           <Route path="/sales" element={<Sales />} />
           <Route path="/settings" element={<Settings />} />

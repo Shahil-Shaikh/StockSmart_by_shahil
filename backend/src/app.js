@@ -3,6 +3,7 @@ import express from "express";
 import helmet from "helmet";
 import mongoose from "mongoose";
 import authRoutes from "./routes/authRoutes.js";
+import inventoryRoutes from "./routes/inventoryRoutes.js";
 import { requireDb } from "./middleware/requireDb.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
 
@@ -20,6 +21,7 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api/auth", requireDb, authRoutes);
+app.use("/api", requireDb, inventoryRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

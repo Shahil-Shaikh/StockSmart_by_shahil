@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { LayoutDashboard, Package, ArrowLeftRight, BarChart3, Settings, LogOut, Menu, X } from 'lucide-react';
 import Logo from './Logo.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
+import MockBanner from './MockBanner.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
 
 const nav = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -53,7 +54,7 @@ export default function AppLayout() {
           <h1>{current}</h1>
           <div className="topbar-shop">{user.shopName}</div>
         </header>
-        <main className="page"><Outlet /></main>
+        <main className="page"><MockBanner /><Outlet /></main>
       </div>
     </div>
   );

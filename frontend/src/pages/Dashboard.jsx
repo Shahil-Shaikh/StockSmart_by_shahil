@@ -1,75 +1,114 @@
 import { Link } from 'react-router-dom';
-import { Package, Layers, IndianRupee, TrendingUp, AlertTriangle, ShoppingCart, Info, ArrowRight } from 'lucide-react';
+import { Package, Layers, IndianRupee, TrendingUp, AlertTriangle, ShoppingCart, ArrowRight, PartyPopper } from 'lucide-react';
+import { dashboardApi } from '../api/dashboard.js';
+import { productsApi } from '../api/products.js';
+import { useFetch } from '../hooks/useFetch.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { formatINR, formatNumber } from '../utils/format.js';
-
-// PLACEHOLDER VALUES ONLY. Replace with GET /api/dashboard/stats when that endpoint exists.
-// Money is in paise, as the backend will store it.
-const SAMPLE = {
-  totalProducts: 0,
-  totalUnits: 0,
-  stockValue: 0,
-  totalProfit: 0,
-  lowStock: 0,
-  unitsSold7d: 0,
-};
-
-const cards = [
-  { key: 'totalProducts', label: 'Total Products', icon: Package, fmt: formatNumber },
-  { key: 'totalUnits', label: 'Units in Stock', icon: Layers, fmt: formatNumber },
-  { key: 'stockValue', label: 'Stock Value (at cost)', icon: IndianRupee, fmt: formatINR },
-  { key: 'totalProfit', label: 'Total Profit', icon: TrendingUp, fmt: formatINR },
-  { key: 'lowStock', label: 'Low Stock Products', icon: AlertTriangle, fmt: formatNumber, tone: 'warn' },
-  { key: 'unitsSold7d', label: 'Units Sold, Last 7 Days', icon: ShoppingCart, fmt: formatNumber },
-];
+import StatCard from '../components/ui/StatCard.jsx';
+import StockBadge from '../components/products/StockBadge.jsx';
+import { ErrorBlock, LoadingBlock } from '../components/ui/States.jsx';
+import { formatINR, formatNumber } from '../utils/money.js';
+import InventoryHealth from '../components/dashboard/InventoryHealth.jsx';
+import { USE_MOCK } from '../api/client.js';
 
 const steps = [
   { to: '/products', title: 'Add your products', text: 'Name, SKU, category, price and low-stock level.' },
-  { to: '/movements', title: 'Record stock coming in', text: 'Log purchases with their unit cost.' },
-  { to: '/sales', title: 'Track every sale', text: 'GST and profit are calculated per sale.' },
+  { to: '/products', title: 'Record stock coming in', text: 'Open a product and log a stock in with its unit cost.' },
+  { to: '/sales', title: 'Track every sale', text: 'GST and profit are calculated for each sale.' },
 ];
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const stats = useFetch(() => dashboardApi.stats(), []);
+  const low = useFetch(() => productsApi.list({ lowStock: true }), []);
+
+  if (stats.loading && !stats.data) return <LoadingBlock text="Loading your dashboard…" />;
+  if (stats.error) return <ErrorBlock message={stats.error} onRetry={stats.reload} />;
+
+  const s = stats.data;
+  const cards = [
+    { label: 'Total Products', icon: Package, value: formatNumber(s.totalProducts) },
+    { label: 'Units in Stock', icon: Layers, value: formatNumber(s.totalUnits) },
+    { label: 'Stock Value (at cost)', icon: IndianRupee, value: formatINR(s.stockValue) },
+    { label: 'Total Profit', icon: TrendingUp, value: formatINR(s.totalProfit) },
+    { label: 'Low Stock Products', icon: AlertTriangle, value: formatNumber(s.lowStock), tone: s.lowStock ? 'warn' : '' },
+    { label: 'Units Sold, Last 7 Days', icon: ShoppingCart, value: formatNumber(s.unitsSold7d) },
+  ];
+  const lowList = [...(low.data || [])].sort((a, b) => a.quantity - b.quantity).slice(0, 6);
+
   return (
     <>
       <section className="hero">
-        <div>
-          <h2>Hello, {user.name.split(' ')[0]} 👋</h2>
-          <p>Here is how {user.shopName} is doing.</p>
-        </div>
+        <h2>Hello, {user.name.split(' ')[0]} 👋</h2>
+        <p>Here is how {user.shopName} is doing.</p>
       </section>
 
-      <div className="alert info" role="note">
-        <Info size={18} />
-        <span><strong>Sample data.</strong> These figures are placeholders. Live numbers will appear once the inventory and dashboard APIs are connected.</span>
-      </div>
+      <section className="stats">{cards.map((c) => <StatCard key={c.label} {...c} />)}</section>
 
-      <section className="stats">
-        {cards.map(({ key, label, icon: Icon, fmt, tone }) => (
-          <article className="stat" key={key}>
-            <span className={`icon-tile ${tone || ''}`}><Icon size={22} /></span>
-            <div>
-              <p className="stat-label">{label}</p>
-              <p className="stat-value">{fmt(SAMPLE[key])}</p>
+      {s.totalProducts === 0 ? (
+        <section className="panel">
+          <h3>Getting started</h3>
+          <div className="steps">
+            {steps.map((st, i) => (
+              <Link to={st.to} className="step" key={st.title}>
+                <span className="step-n">{i + 1}</span>
+                <div><strong>{st.title}</strong><p>{st.text}</p></div>
+                <ArrowRight size={18} className="step-arrow" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : (
+        <>
+          {s.inventoryHealth
+            ? <InventoryHealth analysis={s.inventoryHealth} />
+            : USE_MOCK && (
+              <section className="panel inventory-health">
+                <h3>Inventory Health</h3>
+                <p className="health-subtitle">This analysis requires MongoDB-backed stock and sales history. Turn off browser demo mode to view inventory health.</p>
+              </section>
+            )}
+          <section className="panel">
+            <div className="panel-head">
+              <h3>Running low</h3>
+              <Link to="/products?low=1">View all</Link>
             </div>
-            <span className="badge">Sample</span>
-          </article>
-        ))}
-      </section>
-
-      <section className="panel">
-        <h3>Getting started</h3>
-        <div className="steps">
-          {steps.map((s, i) => (
-            <Link to={s.to} className="step" key={s.to}>
-              <span className="step-n">{i + 1}</span>
-              <div><strong>{s.title}</strong><p>{s.text}</p></div>
-              <ArrowRight size={18} className="step-arrow" />
-            </Link>
-          ))}
-        </div>
-      </section>
+            {lowList.length === 0 ? (
+              <p className="all-good"><PartyPopper size={18} /> Nothing is running low. Nice.</p>
+            ) : (
+              <ul className="low-list">
+                {lowList.map((p) => (
+                  <li key={p._id}>
+                    <Link to={`/products/${p._id}`}>
+                      <div><strong>{p.name}</strong><span className="sku">{p.sku}</span></div>
+                      <div className="low-meta"><span>{formatNumber(p.quantity)} left · alert below {formatNumber(p.lowStockThreshold)}</span><StockBadge product={p} /></div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          {s.recommendations?.length > 0 && (
+            <section className="panel recommendations">
+              <div className="panel-head">
+                <h3>Replenishment recommendations</h3>
+                <Link to="/movements">Record stock</Link>
+              </div>
+              <div className="recommendation-list">
+                {s.recommendations.slice(0, 5).map((item) => (
+                  <Link key={item.product._id} to={`/products/${item.product._id}`} className="recommendation">
+                    <div><strong>{item.product.name}</strong><span>{item.reason}</span></div>
+                    <div className="recommendation-meta">
+                      <span>{formatNumber(item.quantity)} left</span>
+                      {item.reorderQuantity > 0 && <b>Order {formatNumber(item.reorderQuantity)}</b>}
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      )}
     </>
   );
 }

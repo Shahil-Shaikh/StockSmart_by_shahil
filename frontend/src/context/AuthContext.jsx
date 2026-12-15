@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api, tokenStore } from '../api.js';
+import { api, tokenStore } from '../api/client.js';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -17,6 +17,17 @@ export function AuthProvider({ children }) {
       .finally(() => setBooting(false));
   }, []);
 
+  const logout = useCallback(() => {
+    tokenStore.clear();
+    setUser(null);
+  }, []);
+
+  // Any API call that comes back 401 (expired token) logs the user out.
+  useEffect(() => {
+    window.addEventListener('ss:unauthorized', logout);
+    return () => window.removeEventListener('ss:unauthorized', logout);
+  }, [logout]);
+
   const login = useCallback(async ({ email, password, remember }) => {
     const d = await api('/auth/login', { method: 'POST', body: { email, password, remember } });
     tokenStore.set(d.token, remember);
@@ -27,11 +38,6 @@ export function AuthProvider({ children }) {
     const d = await api('/auth/register', { method: 'POST', body: form });
     tokenStore.set(d.token, false);
     setUser(d.user);
-  }, []);
-
-  const logout = useCallback(() => {
-    tokenStore.clear();
-    setUser(null);
   }, []);
 
   const value = useMemo(() => ({ user, booting, login, register, logout }), [user, booting, login, register, logout]);

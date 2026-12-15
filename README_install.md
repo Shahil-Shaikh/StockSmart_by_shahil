@@ -29,7 +29,7 @@ without `MONGODB_URI`, the API starts and reports the database as disconnected.
 
 To create a production frontend build, run `npm run build`.
 
-## StockSmart: authentication and dashboard shell
+## StockSmart: inventory and sales
 
 Set `JWT_SECRET` (and `MONGODB_URI`) in `backend/.env`. Auth needs a database, so the auth routes return 503 until MongoDB is connected.
 
@@ -39,4 +39,4 @@ Set `JWT_SECRET` (and `MONGODB_URI`) in `backend/.env`. Auth needs a database, s
 | POST | /api/auth/login | email, password, remember → 200 `{ token, user }`; 401 on bad credentials |
 | GET | /api/auth/me | Requires `Authorization: Bearer <token>` |
 
-Dashboard figures are placeholders (tagged "Sample") until `/api/dashboard/stats` exists.
+Product, stock movement, sales, dashboard, replenishment, and inventory-health analysis use MongoDB. Backend inventory-health defaults require at least 28 observed days and 3 sales movements for a rate-based classification; excess stock defaults to more than 90 days of coverage. These can be adjusted with `INVENTORY_EXCESS_DAYS`, `INVENTORY_MIN_HISTORY_DAYS`, and `INVENTORY_MIN_SALES_MOVEMENTS`. Set `VITE_USE_MOCK=true` only when you specifically want browser-local demo mode.

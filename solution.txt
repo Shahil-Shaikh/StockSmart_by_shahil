@@ -1,0 +1,16 @@
+Problems:
+Currently, the shopkeeper maintains stock details in a notebook. This creates problems:
+- They sometimes run out of popular products.
+- They sometimes order too many products that nobody buys.
+- They don't know the total value of their available stock.
+- They cannot easily track their sales and profits.
+
+Solitions:
+- first all of the products will be available in a basic amount, 
+then first week goes by check the sells amount and according to that inform buyer products that might get out of stock,
+first week might not be more accurate, so do the same for the next week, and combine previous twoo weeks result and again check the rate of sells or not sells
+and inform seller which product might get run out of stock. the maximum time to consider is the last 6 month of data, mostly focusing on recent purchases.
+
+first two problems solutions are above,
+as per lst two i thnk the solution is already just to implement that , and show a graph that shows the last two solutions for 
+weekly daily monthly and gives a better view rather than seeing the data only, and i think for this part sales report page has to be updated. 

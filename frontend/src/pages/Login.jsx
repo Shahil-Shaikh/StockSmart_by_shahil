@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
-import AuthShell from '../components/AuthShell.jsx';
-import { Field, Input, PasswordInput } from '../components/Field.jsx';
+import AuthShell from '../components/layout/AuthShell.jsx';
+import { Field, Input, PasswordInput } from '../components/ui/Field.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { validateLogin } from '../utils/validate.js';
 
